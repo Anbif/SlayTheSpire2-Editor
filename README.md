@@ -4,6 +4,8 @@ A mod for Slay the Spire 2 to build your own cards and relics in the main menu. 
 
 ![Card editor](workshop/previews/1-card-editor.jpg)
 
+![Relic editor](workshop/previews/2-relic-editor.jpg)
+
 ## Features
 
 - Cards: title, cost, type, rarity, picture, effect, and which characters can find them
@@ -87,4 +89,4 @@ ModUploader status -w /path/to/this/repo/workshop
 
 ---
 
-Fan-made mod, not affiliated with Mega Crit. Slay the Spire 2 and its artwork belong to Mega Crit.
+The code is released under the [MIT License](LICENSE). Fan-made mod, not affiliated with Mega Crit. Slay the Spire 2 and its artwork, including what is visible in the screenshots, belong to Mega Crit and are not covered by this license.
