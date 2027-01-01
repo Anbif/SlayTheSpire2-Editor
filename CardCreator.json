@@ -1,0 +1,11 @@
+{
+  "id": "CardCreator",
+  "name": "Card Creator",
+  "author": "Fabian Mehn",
+  "description": "Build your own cards and relics in the main menu: title, rarity, picture and effects written as plain text. They show up in your runs, relics also as rewards from Ancients. In multiplayer everyone brings their own (all players need the mod).",
+  "version": "0.3.0",
+  "min_game_version": "0.111.1",
+  "has_dll": true,
+  "has_pck": false,
+  "affects_gameplay": true
+}

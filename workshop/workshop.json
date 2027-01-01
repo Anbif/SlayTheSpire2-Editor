@@ -1,0 +1,13 @@
+{
+  "title": "Card Creator",
+  "visibility": "private",
+  "changeNote": "First Workshop release (0.3.0)",
+  "tags": [
+    "Cards",
+    "Relics",
+    "English",
+    "German"
+  ],
+  "dependencies": [],
+  "contentDescriptors": []
+}
