@@ -246,6 +246,9 @@ class Runner
             case Do.GainRelic:
                 for (var i = 0; i < Math.Min(total, 10); i++) await GainRelic(act);
                 break;
+            case Do.ChooseRelic:
+                for (var i = 0; i < Math.Min(count * times, 10); i++) await ChooseRelic(act);
+                break;
             case Do.EndTurn: PlayerCmd.EndTurn(_player, canBackOut: false); break;
         }
     }
@@ -491,12 +494,41 @@ class Runner
         return size <= 0 ? new() : Enumerable.Range(0, count).Select(_ => (Reward)new CardReward(Options(act.Filter), size, _player)).ToList();
     }
 
+    RelicModel PullRelic(Act act) => act.RelicRarity is { } rarity
+        ? RelicFactory.PullNextRelicFromFront(_player, rarity) : RelicFactory.PullNextRelicFromFront(_player);
+
+    // Das Spiel kennt nur "eins oder keins". Für mehrere wird mit den übrigen noch einmal gefragt.
+    async Task ChooseRelic(Act act)
+    {
+        var relics = new List<RelicModel>();
+        for (var i = 0; i < Math.Clamp(Value(act.From!), 0, CardCreator.Script.MaxRelics); i++)
+        {
+            var relic = PullRelic(act);
+            // Der Ersatz für einen leeren Vorrat reicht einmal
+            if (relic.Id == RelicFactory.FallbackRelic.Id && relics.Any(r => r.Id == relic.Id)) break;
+            relics.Add(relic.ToMutable());
+        }
+        var (min, max) = Range(act, Value(act.N), relics.Count);
+        if (max <= 0) return;
+        var chosen = new List<RelicModel>();
+        if (relics.Count <= min) chosen = relics;
+        else if (!CanChoose) chosen = relics.Take(max).ToList(); // ist schon zufällig
+        else
+            while (chosen.Count < max)
+            {
+                var left = relics.Except(chosen).ToList();
+                if (await RelicChoice.Ask(_player, left, chosen.Count, min, max) is not { } relic) break;
+                chosen.Add(relic);
+            }
+        foreach (var relic in chosen) await RelicCmd.Obtain(relic, _player);
+    }
+
     async Task GainRelic(Act act)
     {
         // Eigene Relikte nur einmal, sonst könnten sie sich endlos gegenseitig erzeugen
         if (act.Relic is CustomRelic && _player.Relics.Any(r => r.Id == act.Relic.Id)) return;
         var relic = act.Relic != null ? ModelDb.GetById<RelicModel>(act.Relic.Id)
-            : act.RelicRarity is { } rarity ? RelicFactory.PullNextRelicFromFront(_player, rarity) : RelicFactory.PullNextRelicFromFront(_player);
+            : PullRelic(act);
         await RelicCmd.Obtain(relic.ToMutable(), _player);
     }
 }

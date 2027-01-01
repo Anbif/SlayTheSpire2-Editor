@@ -14,6 +14,7 @@ A mod for Slay the Spire 2 to build your own cards and relics in the main menu. 
 - Upgrades in brackets: `Deal 6 (9) damage`
 - Use your own pictures (PNG, JPG, WEBP, BMP) and crop them in the game
 - Put cards into your starting deck
+- Let relics offer a choice of other relics: exactly, up to, at least or any number out of up to 12
 - Up to 100 cards and 100 relics
 - Multiplayer: everyone brings their own cards and relics
 - English and German interface, effects can be written in the game's language
@@ -40,6 +41,9 @@ Relics:
 ```
 Upon pickup: Remove up to 3 cards.
 At the start of each combat: Draw 1 card.
+```
+```
+Upon pickup: Choose up to 2 rare relics from 5.
 ```
 
 ## How to use

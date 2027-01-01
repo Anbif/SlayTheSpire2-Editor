@@ -266,7 +266,7 @@ class Describe
                 var goal = Script.Outside(trigger) ? "" : T($" für deine {hand}", $" for your {hand}");
                 return a.Filter.Names.Count > 0
                     ? T($"Wähle{times} {Many(a)} aus: {Names(a.Filter)}{goal}", $"Choose{times} {Many(a)} from: {Names(a.Filter)}{goal}")
-                    : T($"Wähle{times} {Many(a)} aus {Of(a.From!)} {Noun(a.Filter, Form.From)}{goal}", $"Choose{times} {Many(a)} of {Of(a.From!)} {Noun(a.Filter, Form.From)}{goal}");
+                    : T($"Wähle{times} {Many(a)} aus {Of(a.From!)} {Noun(a.Filter, Form.From)}{goal}", $"Choose{times} {Many(a)}{(a.Limit == Limit.Any ? "" : " of")} {Of(a.From!)} {Noun(a.Filter, Form.From)}{goal}");
             case Do.RandomNew:
                 var where = Script.Outside(trigger) ? "" : T($" auf die {hand}", $" into your {hand}");
                 return T($"Erhalte{times} {n} zufällige{(a.Filter.Type is CardType.Attack or CardType.Curse ? Plural(a.N, "n", "") : "")} {Plural(a.N, Noun(a.Filter, Form.One), Noun(a.Filter, Form.Many))}{where}",
@@ -282,6 +282,15 @@ class Describe
                 return T($"Erhalte{times} {n} {Plural(a.N, "Kartenbelohnung", "Kartenbelohnungen")}{special}", $"Gain {n} card {Plural(a.N, "reward", "rewards")}{special}{times}");
             case Do.GainPotion: return T($"Erhalte{times} {n} {Plural(a.N, "zufälligen Trank", "zufällige Tränke")}", $"Gain {n} random {Plural(a.N, "potion", "potions")}{times}");
             case Do.PotionSlot: return T($"Erhalte{times} {n} {Plural(a.N, "Trankplatz", "Trankplätze")}", $"Gain {n} potion {Plural(a.N, "slot", "slots")}{times}");
+            case Do.ChooseRelic:
+                var (rare, rareEn) = a.RelicRarity switch
+                {
+                    MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Common => ("gewöhnlichen ", "common "),
+                    MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Uncommon => ("ungewöhnlichen ", "uncommon "),
+                    MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Rare => ("seltenen ", "rare "),
+                    _ => ("", "")
+                };
+                return T($"Wähle{times} {Many(a)} aus {Of(a.From!)} {rare}Relikten", $"Choose{times} {Many(a)}{(a.Limit == Limit.Any ? "" : " of")} {Of(a.From!)} {rareEn}relics");
             case Do.GainRelic:
                 if (a.Relic != null) return T($"Erhalte das Relikt {Gold(Safe(a.Relic.Title.GetFormattedText()))}", $"Gain the relic {Gold(Safe(a.Relic.Title.GetFormattedText()))}");
                 var (de1, de2, en) = a.RelicRarity switch

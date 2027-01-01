@@ -134,7 +134,7 @@ public abstract class CustomRelic : RelicModel
         else foreach (var trigger in triggers) await Fire(trigger);
     }
 
-    static bool Asks(Act act) => act.Kind is Do.ChooseNew or Do.CardReward or Do.GainRelic
+    static bool Asks(Act act) => act.Kind is Do.ChooseNew or Do.CardReward or Do.GainRelic or Do.ChooseRelic
         || act.Kind is Do.DeckRemove or Do.DeckUpgrade or Do.DeckTransform or Do.DeckCopy && act.Pick == Pick.Choose;
 
     List<Trigger>? _later;

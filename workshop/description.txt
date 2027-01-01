@@ -8,6 +8,7 @@ Build your own cards and relics in the main menu. Write the effect as plain text
 [*]Upgrades in brackets: Deal 6 (9) damage
 [*]Use your own pictures (PNG, JPG, WEBP, BMP) and crop them in the game
 [*]Put cards into your starting deck
+[*]Let relics offer a choice of other relics: exactly, up to, at least or any number out of up to 12
 [*]Up to 100 cards and 100 relics
 [*]Multiplayer: everyone brings their own cards and relics
 [*]English and German interface (German if the game is set to German, otherwise English)
@@ -19,6 +20,7 @@ Build your own cards and relics in the main menu. Write the effect as plain text
 [*]For X Energy: Gain 2 (4) Gold.
 [*]Whenever you play an attack: Gain 1 (2) Strength.
 [*]Relic: Upon pickup: Remove up to 3 cards.
+[*]Relic: Upon pickup: Choose up to 2 rare relics from 5.
 [/list]
 
 [h2]How to use[/h2]

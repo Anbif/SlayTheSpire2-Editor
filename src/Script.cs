@@ -44,7 +44,7 @@ enum Do
     GainStars, GainGold, LoseGold, Power, Orb, Evoke, AddCard, PlayTop, FromDiscard, FromDraw, CheaperThis, StrongerThis, EndTurn,
     ChooseNew, RandomNew, GainPotion,
     // Ab hier nur außerhalb des Kampfes, wirkt auf das Deck oder den Besitz
-    DeckRemove, DeckUpgrade, DeckTransform, DeckCopy, CardReward, GainRelic, PotionSlot
+    DeckRemove, DeckUpgrade, DeckTransform, DeckCopy, CardReward, GainRelic, PotionSlot, ChooseRelic
 }
 
 enum Scope { None, Target, All, Random, Self }
@@ -636,6 +636,8 @@ class Script
         var w = new Words(text);
         var act = new Act();
 
+        if (Regex.IsMatch(text, @"^(?:wähle?|choose|pick|select)\b.*\b(?:relikte?n?|artefakte?n?|relics?)\b", Opt)) return Relics(act, w, text);
+
         // Sätze über Karten ("Entferne …", "Wähle …"), hier sind "Namen" nur eine Einschränkung
         if (Regex.IsMatch(text, @"^(?:wähle?|choose|pick|select|entferne|remove|verwandle|transform|verbessere|upgrade|kopiere|copy|duplicate|dupliziere)\b", Opt))
         {
@@ -750,6 +752,30 @@ class Script
         return Cards(act, w, text);
     }
 
+    // So viele passen nebeneinander auf den Bildschirm
+    public const int MaxRelics = 12;
+
+    // "Wähle bis zu 2 Relikte aus 4"
+    static Act Relics(Act act, Words w, string text)
+    {
+        act.Kind = Do.ChooseRelic;
+        act.Times = Number(w.Take(N + @" ?(?:mal|times|×)\b"));
+        act.From = Number(w.Take(@"\b(?:aus|von|from|out of|of) (?:den |the )?" + N)) ?? throw new FormatException(
+            T($"In »{text}« fehlt, aus wie vielen Relikten gewählt wird (»aus 3«)", $"“{text}” doesn't say how many relics to choose from (“from 3”)"));
+        if (Math.Max(act.From.Base, act.From.Up) > MaxRelics) throw new FormatException(
+            T($"Es lassen sich höchstens {MaxRelics} Relikte zur Auswahl stellen", $"You can offer at most {MaxRelics} relics to choose from"));
+        act.RelicRarity = TakeRarity(w);
+        Amount(act, w);
+        w.Take(@"\b(?:zufälligen?|random)\b");
+        w.Take(@"\b(?:relikte?n?|artefakte?n?|relics?)\b"); w.Take(@"\b(?:relikte?n?|artefakte?n?|relics?)\b");
+        return Done(act, w, text);
+    }
+
+    static MegaCrit.Sts2.Core.Entities.Relics.RelicRarity? TakeRarity(Words w) =>
+        w.Take(@"\b(?:ungewöhnliche[nrs]?|uncommon)\b") != null ? MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Uncommon
+        : w.Take(@"\b(?:gewöhnliche[nrs]?|common)\b") != null ? MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Common
+        : w.Take(@"\b(?:seltene[nrs]?|rare)\b") != null ? MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Rare : null;
+
     static Act Cards(Act act, Words w, string text)
     {
         var fromDiscard = w.Take(@"\b(?:(?:aus|von) (?:dem|deinem) ablagestapel|vom ablagestapel|(?:from|of) (?:your |the )?discard pile)\b") != null;
@@ -804,7 +830,7 @@ class Script
     static void Amount(Act act, Words w)
     {
         if (act.Pick == Pick.All) { act.N = Number(w.Take(N)) ?? One(w); return; }
-        if (w.Take(@"\b(?:beliebig viele|any number of)\b") != null) { act.Limit = Limit.Any; return; }
+        if (w.Take(@"\b(?:beliebig viele|any number(?: of(?! (?:the )?[\d(]))?)\b") != null) { act.Limit = Limit.Any; return; }
         if (w.Take(@"\b(?:zwischen |between )?(?<n>\d{1,4}) ?(?:bis|to|-|–|und|and) ?(?<m>\d{1,4})\b") is { } range)
         {
             var (a, b) = (int.Parse(range.Groups["n"].Value), int.Parse(range.Groups["m"].Value));
@@ -876,9 +902,7 @@ class Script
         {
             act.Kind = Do.GainRelic;
             w.Take(@"\b(?:relikte?|artefakte?|relics?)\b"); w.Take(@"\b(?:zufällige[ns]?|random)\b");
-            act.RelicRarity = w.Take(@"\b(?:ungewöhnliche[ns]?|uncommon)\b") != null ? MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Uncommon
-                : w.Take(@"\b(?:gewöhnliche[ns]?|common)\b") != null ? MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Common
-                : w.Take(@"\b(?:seltene[ns]?|rare)\b") != null ? MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Rare : null;
+            act.RelicRarity = TakeRarity(w);
         }
         else return false;
         act.N = Number(w.Take(N)) ?? One(w);
