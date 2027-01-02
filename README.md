@@ -35,6 +35,9 @@ Add 2 "Strike" into your hand.
 Whenever you play an attack: Gain 1 (2) Strength.
 Exhaust
 ```
+```
+Summon 5 (7).
+```
 
 Relics:
 

@@ -205,6 +205,7 @@ class Describe
             case Do.MaxHp: return T($"Erhöhe deine max. TP um {n}", $"Raise your Max HP by {n}");
             case Do.Block: return T($"Erhalte{times} {n} {Gold("Block")}", $"Gain {n} {Gold("Block")}{times}");
             case Do.DoubleBlock: return T($"Verdopple deinen {Gold("Block")}", $"Double your {Gold("Block")}");
+            case Do.Summon: return T($"{Gold("Beschwöre")}{times} {n}", $"{Gold("Summon")} {n}{times}");
             case Do.Draw: return T($"Ziehe{times} {n} {cards}", $"Draw {n} {cards}{times}");
             case Do.Discard:
                 return a.Pick switch

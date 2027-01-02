@@ -42,7 +42,7 @@ enum Do
 {
     Damage, LoseHp, Heal, MaxHp, Block, DoubleBlock, Draw, Discard, Exhaust, Upgrade, GainEnergy, LoseEnergy,
     GainStars, GainGold, LoseGold, Power, Orb, Evoke, AddCard, PlayTop, FromDiscard, FromDraw, CheaperThis, StrongerThis, EndTurn,
-    ChooseNew, RandomNew, GainPotion,
+    ChooseNew, RandomNew, GainPotion, Summon,
     // Ab hier nur außerhalb des Kampfes, wirkt auf das Deck oder den Besitz
     DeckRemove, DeckUpgrade, DeckTransform, DeckCopy, CardReward, GainRelic, PotionSlot, ChooseRelic
 }
@@ -722,6 +722,14 @@ class Script
             return Done(act, w, text);
         }
 
+        // "Beschwöre 5", auch "Beschwöre Osty mit 5 TP". "Beschwöre 1 Blitz" meint dagegen einen Orb.
+        if (w.Has(@"\b(?:beschwör\w*|summon)\b") && !Orbs.Any(o => w.Has($@"\b(?:{o.De}|{o.En})(?:-?orbs?|-?kugeln?)?\b")))
+        {
+            act.Kind = Do.Summon;
+            act.N = Need(w, text);
+            w.Take(@"\b(?:beschwör\w*|summon)\b"); w.Take(@"\bosty\b"); w.Take(@"\b(?:mit|with)\b"); w.Take(@"\b(?:tp|hp|leben)\b");
+            return Done(act, w, text);
+        }
         if (w.Take(@"\b(?:max(?:imale|imalen|\.)? ?(?:tp|hp|leben))(?!\w)") != null) { act.Kind = Do.MaxHp; act.N = Need(w, text); return Done(act, w, text); }
         if (w.Take(@"\bschadens?\b|\bdamage\b") != null)
         {
@@ -956,6 +964,7 @@ class Script
                     Do.Block when powered => "Block",
                     Do.GainEnergy => "Energy",
                     Do.GainStars => "Stars",
+                    Do.Summon => "Summon",
                     _ => "N"
                 });
                 Add(act.Times, "N");

@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Orbs;
 using MegaCrit.Sts2.Core.ValueProps;
 
@@ -69,6 +70,7 @@ public abstract class CustomCard : CardModel
             "Block" => new BlockVar(n.Var, n.Base, ValueProp.Move),
             "Energy" => new EnergyVar(n.Var, n.Base),
             "Stars" => new StarsVar(n.Var, n.Base),
+            "Summon" => new SummonVar(n.Var, n.Base),
             _ => new DynamicVar(n.Var, n.Base)
         });
 
@@ -84,6 +86,7 @@ public abstract class CustomCard : CardModel
         foreach (var power in powers.Where(p => p != null).Distinct()) yield return HoverTipFactory.FromPower(power!);
         if (script.Acts.Any(a => a.Kind is Do.GainEnergy)) yield return energy();
         if (script.Acts.Any(a => a.Kind is Do.Exhaust)) yield return HoverTipFactory.FromKeyword(CardKeyword.Exhaust);
+        if (script.Acts.Any(a => a.Kind is Do.Summon)) yield return HoverTipFactory.Static(StaticHoverTip.SummonStatic);
         if (script.Acts.Any(a => a.Kind is Do.DeckTransform)) yield return HoverTipFactory.Static(StaticHoverTip.Transform);
         foreach (var orb in script.Acts.Where(a => a.Kind == Do.Orb).Select(a => a.Orb).Distinct())
             yield return orb switch
@@ -126,7 +129,12 @@ public abstract class CustomCard : CardModel
     {
         var script = Script;
         var run = Run(choiceContext, cardPlay);
-        if (Type != CardType.Attack) await CreatureCmd.TriggerAnim(Owner.Creature, "Cast", Owner.Character.CastAnimDelay);
+        if (Type != CardType.Attack)
+        {
+            var summons = script.On(Trigger.Play).Any(r => r.Acts.Any(a => a.Kind == Do.Summon));
+            await CreatureCmd.TriggerAnim(Owner.Creature, summons ? Necrobinder.GetSummonAnimIfApplicable(Owner.Character) : "Cast",
+                summons ? Necrobinder.GetSummonDelayIfApplicable(Owner.Character) : Owner.Character.CastAnimDelay);
+        }
         await run.Execute(script.On(Trigger.Play));
         if (Owner.Creature.IsDead || Def == null) return;
         foreach (var once in new[] { false, true })

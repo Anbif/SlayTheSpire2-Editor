@@ -19,6 +19,7 @@ Build your own cards and relics in the main menu. Write the effect as plain text
 [*]Deal 6 (9) damage. If this kills the target: Gain 10 gold.
 [*]For X Energy: Gain 2 (4) Gold.
 [*]Whenever you play an attack: Gain 1 (2) Strength.
+[*]Summon 5 (7).
 [*]Relic: Upon pickup: Remove up to 3 cards.
 [*]Relic: Upon pickup: Choose up to 2 rare relics from 5.
 [/list]

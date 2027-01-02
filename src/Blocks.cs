@@ -113,6 +113,7 @@ static class Blocks
                 Do("Füge 3 mal einem zufälligen Gegner 3 Schaden zu", "Deal 3 damage to a random enemy 3 times"),
                 Do("Erhalte 5 (8) Block", "Gain 5 (8) Block"),
                 Do("Verdopple deinen Block", "Double your Block"),
+                Do("Beschwöre 5 (7)", "Summon 5 (7)"),
                 Do("Ziehe 1 (2) Karten", "Draw 1 (2) cards"),
                 Do("Erhalte 1 (2) Energie", "Gain 1 (2) energy"),
                 Do("Erhalte 1 Stern", "Gain 1 star"),

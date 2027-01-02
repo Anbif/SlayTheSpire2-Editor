@@ -34,6 +34,7 @@ public abstract class CustomRelic : RelicModel
     public override RelicRarity Rarity => Def?.Rarity ?? RelicRarity.Event;
     protected override string IconBaseName => "circlet"; // solange es kein eigenes Bild gibt
     public override bool HasUponPickupEffect => Script.On(Trigger.Obtained).Any();
+    public override bool SpawnsPets => Script.Acts.Any(a => a.Kind == Do.Summon);
     public override bool IsAllowed(IRunState runState) => Def != null;
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         CustomCard.TipsFor(Script, () => HoverTipFactory.ForEnergy(this));

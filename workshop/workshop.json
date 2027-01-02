@@ -1,7 +1,7 @@
 {
   "title": "Card Creator",
   "visibility": "private",
-  "changeNote": "0.4.0: New relic effect: choose relics, e.g. Choose up to 2 rare relics from 5",
+  "changeNote": "0.5.0: New effect for cards and relics: Summon, e.g. Summon 5 (7)",
   "tags": [
     "Cards",
     "Relics",

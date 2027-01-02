@@ -201,6 +201,10 @@ class Runner
                     await CreatureCmd.GainBlock(Me, Exact(act.N) * count, Lasting || Play == null ? ValueProp.Unpowered : ValueProp.Move, Play);
                 break;
             case Do.DoubleBlock when Me.Block > 0: await CreatureCmd.GainBlock(Me, Me.Block, ValueProp.Unpowered, Play); break;
+            case Do.Summon when amount * count > 0:
+                // Ruft Osty herbei oder erhöht seine max. TP, auch bei anderen Charakteren
+                for (var i = 0; i < Math.Min(times, 20); i++) await OstyCmd.Summon(_choice, _player, amount * count, _source);
+                break;
             case Do.Draw when total > 0: await CardPileCmd.Draw(_choice, total, _player); break;
             case Do.Discard or Do.Exhaust or Do.Upgrade: await FromHand(act, total); break;
             case Do.GainEnergy when total > 0: await PlayerCmd.GainEnergy(total, _player); break;
