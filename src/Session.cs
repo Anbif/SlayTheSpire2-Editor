@@ -104,21 +104,26 @@ static class Session
             $"Spieler {i + 1}: {Cards(p).Count} Karten, {Relics(p).Count} Relikte")));
     }
 
+    // Nicht mehr entpacken, als eine echte Sammlung je braucht
+    public static byte[] Unzip(byte[] data, int limit)
+    {
+        using var zip = new BrotliStream(new MemoryStream(data), CompressionMode.Decompress);
+        var plain = new MemoryStream();
+        var buffer = new byte[81920];
+        for (int n; (n = zip.Read(buffer)) > 0;)
+        {
+            plain.Write(buffer, 0, n);
+            if (plain.Length > limit) throw new InvalidDataException("Sammlung zu groß");
+        }
+        return plain.ToArray();
+    }
+
     static Collection? Unpack(ulong player, int shift)
     {
         if (!Known.TryGetValue(player, out var data)) { Mod.Error($"Keine Sammlung von Spieler {player}"); return null; }
         try
         {
-            using var zip = new BrotliStream(new MemoryStream(data), CompressionMode.Decompress);
-            // Nicht mehr entpacken, als eine echte Sammlung je braucht
-            var plain = new MemoryStream();
-            var buffer = new byte[81920];
-            for (int n; (n = zip.Read(buffer)) > 0;)
-            {
-                plain.Write(buffer, 0, n);
-                if (plain.Length > 20_000_000) throw new InvalidDataException("Sammlung zu groß");
-            }
-            var result = JsonSerializer.Deserialize<Collection>(plain.ToArray(), Json) ?? new();
+            var result = JsonSerializer.Deserialize<Collection>(Unzip(data, 20_000_000), Json) ?? new();
             result.Shift = shift;
             result.Cards = result.Cards.Where(d => d.Slot >= 1 && d.Slot <= Slots.Max).DistinctBy(d => d.Slot).ToList();
             result.Relics = result.Relics.Where(d => d.Slot >= 1 && d.Slot <= Slots.Max).DistinctBy(d => d.Slot).ToList();

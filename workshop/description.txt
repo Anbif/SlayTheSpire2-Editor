@@ -7,9 +7,11 @@ Build your own cards and relics in the main menu. Write the effect as plain text
 [*]Click building blocks or type the effect yourself, the editor tells you right away what it understood
 [*]Upgrades in brackets: Deal 6 (9) damage
 [*]Use your own pictures (PNG, JPG, WEBP, BMP) and crop them in the game
+[*]Write your own description text with colors and effects
 [*]Put cards into your starting deck
 [*]Let relics offer a choice of other relics: exactly, up to, at least or any number out of up to 12
 [*]Up to 100 cards and 100 relics
+[*]Share cards and relics as text codes: copy, paste into a chat, import
 [*]Multiplayer: everyone brings their own cards and relics
 [*]English and German interface (German if the game is set to German, otherwise English)
 [/list]

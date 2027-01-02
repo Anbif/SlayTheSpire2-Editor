@@ -25,7 +25,7 @@ abstract class Workbench<T> where T : Def, new()
     protected Control Zones = null!;        // Klickflächen, Nullpunkt in der Mitte der Vorschau
     protected Control Art = null!;          // die Vorschau selbst
     protected HBoxContainer Options = null!;
-    protected TextEdit ScriptField = null!, TextField = null!;
+    protected TextEdit ScriptField = null!;
     protected LineEdit TitleEdit = null!;
 
     Control _right = null!, _empty = null!;
@@ -36,7 +36,8 @@ abstract class Workbench<T> where T : Def, new()
     List<(string Name, List<Blocks.Block> Blocks)> _blocks = new();
     readonly Dictionary<T, (Button Button, Label Name, Label Info)> _rows = new();
     bool _filling; // Felder werden gerade befüllt, nicht getippt
-    static int _lastSlot, _tab; // je Editor eigene Werte
+    internal static int _lastSlot;
+    static int _tab; // je Editor eigene Werte
 
     // ---------- Was die Editoren unterscheidet ----------
 
@@ -84,6 +85,17 @@ abstract class Workbench<T> where T : Def, new()
             else page.Modulate = new Color(1, 1, 1, 0.6f);
         }
         Btn(Left, Words.New, Create);
+        var share = new HBoxContainer();
+        Left.AddChild(share);
+        foreach (var (name, open) in new (string, Action<Button>)[]
+            { (T("Importieren", "Import"), ImportMenu), (T("Exportieren", "Export"), ExportMenu) })
+        {
+            Button button = null!;
+            button = Btn(share, name, () => open(button));
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            button.FocusMode = Control.FocusModeEnum.None;
+            button.AddThemeFontSizeOverride("font_size", 19);
+        }
         var listScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         Left.AddChild(listScroll);
         _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -115,17 +127,20 @@ abstract class Workbench<T> where T : Def, new()
         _status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0, 52) };
         _status.AddThemeFontSizeOverride("font_size", 18);
         form.AddChild(_status);
-        var tabs = new HFlowContainer();
-        form.AddChild(tabs);
-        _blockScroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        form.AddChild(_blockScroll);
+        // Kategorien als Liste links, ihre Bausteine in einem eigenen Kasten rechts
+        var picker = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        picker.AddThemeConstantOverride("separation", 0);
+        form.AddChild(picker);
+        var tabs = new VBoxContainer();
+        tabs.AddThemeConstantOverride("separation", 2);
+        picker.AddChild(tabs);
+        var tray = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        tray.AddThemeStyleboxOverride("panel", Style.Tray());
+        picker.AddChild(tray);
+        _blockScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        tray.AddChild(_blockScroll);
         _blockList = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _blockScroll.AddChild(_blockList);
-        var textTitle = new Label { Text = Words.TextTitle };
-        textTitle.AddThemeFontSizeOverride("font_size", 18);
-        form.AddChild(textTitle);
-        TextField = Field(96, "");
-        form.AddChild(TextField);
 
         // Wenn noch nichts angelegt ist
         _empty = new CenterContainer();
@@ -143,7 +158,6 @@ abstract class Workbench<T> where T : Def, new()
         TitleEdit.TextSubmitted += _ => TitleEdit.Hide();
         TitleEdit.FocusExited += TitleEdit.Hide;
         ScriptField.TextChanged += () => { if (!_filling) Edit(d => d.Script = ScriptField.Text); };
-        TextField.TextChanged += () => { if (!_filling) Edit(d => d.Text = TextField.Text); };
 
         _blocks = Blocks.All(Relics);
         _tab = Math.Clamp(_tab, 0, _blocks.Count - 1);
@@ -152,7 +166,7 @@ abstract class Workbench<T> where T : Def, new()
         {
             var index = i;
             var tab = Btn(tabs, _blocks[i].Name, () => { _tab = index; ShowBlocks(); });
-            tab.AddThemeFontSizeOverride("font_size", 18);
+            Style.Tab(tab);
             tab.ToggleMode = true;
             tab.ButtonGroup = group;
             tab.ButtonPressed = i == _tab;
@@ -263,8 +277,7 @@ abstract class Workbench<T> where T : Def, new()
         _filling = true;
         TitleEdit.Hide();
         ScriptField.Text = def?.Script ?? "";
-        TextField.Text = def?.Text ?? "";
-        ScriptField.Editable = TextField.Editable = def != null;
+        ScriptField.Editable = def != null;
         _filling = false;
         foreach (var d in _rows.Keys) UpdateRow(d);
         Draw();
@@ -295,6 +308,82 @@ abstract class Workbench<T> where T : Def, new()
             if (!GodotObject.IsInstanceValid(TitleEdit) || !TitleEdit.IsInsideTree()) return;
             TitleEdit.GrabFocus();
             TitleEdit.SelectAll();
+        }).CallDeferred();
+    }
+
+    static readonly (string Tag, Color Color, string De, string En)[] Marks =
+    {
+        ("gold", StsColors.gold, "Gold", "Gold"), ("blue", StsColors.blue, "Blau", "Blue"), ("red", StsColors.red, "Rot", "Red"),
+        ("green", StsColors.green, "Grün", "Green"), ("purple", StsColors.purple, "Lila", "Purple"), ("orange", StsColors.orange, "Orange", "Orange"),
+        ("aqua", StsColors.aqua, "Türkis", "Aqua"), ("pink", StsColors.pink, "Rosa", "Pink"),
+        ("sine", StsColors.cream, "Wellen", "Wavy"), ("jitter", StsColors.cream, "Zittern", "Shaky")
+    };
+
+    // Eigener Beschreibungstext. Das Fenster liegt über der rechten Spalte, damit die Vorschau sichtbar bleibt.
+    protected void EditText()
+    {
+        if (Current is not { } def) return;
+        var catcher = new Control();
+        catcher.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        Root.AddChild(catcher);
+        catcher.GuiInput += input => { if (input is InputEventMouseButton { Pressed: true }) catcher.QueueFree(); };
+        var panel = new PanelContainer { Position = _right.GlobalPosition, Size = new Vector2(_right.Size.X, 0) };
+        panel.AddThemeStyleboxOverride("panel", Style.Panel());
+        catcher.AddChild(panel);
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 12);
+        panel.AddChild(box);
+        box.AddChild(Style.Title(Words.TextTitle));
+        Note(box, T("Hier kannst du schreiben, was du willst. Das ändert nur die Beschreibung, nicht die Funktion. Leer gelassen erscheint der automatische Text.",
+            "Write whatever you want here. This only changes the description, not the function. Leave it empty for the automatic text."), 18);
+
+        var columns = new HBoxContainer();
+        columns.AddThemeConstantOverride("separation", 16);
+        box.AddChild(columns);
+        var field = Field(400, T("Automatischer Text", "Automatic text"));
+        field.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        field.Text = def.Text;
+        field.TextChanged += () => Edit(d => d.Text = field.Text);
+        columns.AddChild(field);
+
+        // Rechts die Legende: ein Klick färbt das Markierte
+        var legend = new VBoxContainer { CustomMinimumSize = new Vector2(215, 0) };
+        columns.AddChild(legend);
+        legend.AddChild(new Label { Text = T("Farben und Effekte", "Colors and effects") });
+        foreach (var (tag, color, de, en) in Marks)
+        {
+            var button = Btn(legend, $"[{tag}]{T(de, en)}[/{tag}]", () =>
+            {
+                var marked = field.GetSelectedText();
+                field.InsertTextAtCaret($"[{tag}]{marked}[/{tag}]");
+                // Ohne Markierung steht der Cursor zwischen den Marken, bereit zum Tippen
+                if (marked == "") field.SetCaretColumn(field.GetCaretColumn() - tag.Length - 3);
+                field.GrabFocus();
+            });
+            button.FocusMode = Control.FocusModeEnum.None; // die Markierung im Text bleibt
+            button.Alignment = HorizontalAlignment.Left;
+            button.AddThemeFontSizeOverride("font_size", 17);
+            foreach (var state in new[] { "font_color", "font_hover_color", "font_pressed_color" }) button.AddThemeColorOverride(state, color);
+        }
+        Note(box, T("Text markieren und rechts eine Farbe anklicken, oder die Marken selbst tippen.", "Select text and click a color on the right, or type the tags yourself."), 17);
+
+        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        row.AddThemeConstantOverride("separation", 12);
+        box.AddChild(row);
+        Btn(row, T("Leeren", "Clear"), () =>
+        {
+            field.Text = ""; // meldet selbst keine Änderung
+            Edit(d => d.Text = "");
+            field.GrabFocus();
+        });
+        Btn(row, T("Fertig", "Done"), catcher.QueueFree);
+        foreach (var button in row.GetChildren().OfType<Button>()) button.AddThemeFontSizeOverride("font_size", 19);
+        Callable.From(() =>
+        {
+            if (!GodotObject.IsInstanceValid(field) || !field.IsInsideTree()) return;
+            field.GrabFocus();
+            field.SetCaretLine(field.GetLineCount() - 1);
+            field.SetCaretColumn(field.GetLine(field.GetLineCount() - 1).Length);
         }).CallDeferred();
     }
 
@@ -337,6 +426,71 @@ abstract class Workbench<T> where T : Def, new()
     }
 
 
+    // ---------- Weitergeben ----------
+
+    void ExportMenu(Button at)
+    {
+        var box = Flyout(at, out var close);
+        var all = Store.Cards.Cast<Def>().Concat(Store.Relics).ToList();
+        if (all.Count == 0) { Note(box, T("Es gibt noch nichts zum Exportieren.", "There is nothing to export yet.")); return; }
+        void Add(string name, IReadOnlyList<Def> defs, bool pictures) => Btn(box, name, () =>
+        {
+            close();
+            var code = Share.Export(defs, pictures);
+            DisplayServer.ClipboardSet(code);
+            Note(Flyout(at, out _), T("Kopiert! Jetzt irgendwo einfügen, zum Beispiel in einen Chat.", "Copied! Now paste it anywhere, for example into a chat.")
+                + "\n" + T($"Länge: {code.Length:N0} Zeichen", $"Length: {code.Length:N0} characters"));
+        }).CustomMinimumSize = new Vector2(330, 0);
+        if (Current is { } def)
+        {
+            var one = new Def[] { def };
+            Add(Relics ? T("Dieses Relikt kopieren", "Copy this relic") : T("Diese Karte kopieren", "Copy this card"), one, false);
+            if (def.Image != "") Add(Relics ? T("Dieses Relikt mit Bild kopieren", "Copy this relic with picture") : T("Diese Karte mit Bild kopieren", "Copy this card with picture"), one, true);
+        }
+        Add(T($"Alles kopieren ({all.Count})", $"Copy everything ({all.Count})"), all, false);
+        if (all.Any(d => d.Image != "")) Add(T("Alles mit Bildern kopieren", "Copy everything with pictures"), all, true);
+        if (all.Any(d => d.Image != "")) Note(box, T("Codes mit Bild sind viel länger und passen oft nicht in einen Chat.", "Codes with pictures are much longer and often don't fit into a chat."), 17);
+    }
+
+    void ImportMenu(Button at)
+    {
+        var box = Flyout(at, out var close);
+        List<Share.Entry>? found;
+        try { found = Share.Read(DisplayServer.ClipboardGet()); }
+        catch (FormatException e) { Note(box, e.Message); return; }
+        if (found == null)
+        {
+            Note(box, T("In der Zwischenablage ist kein Code.\nKopiere einen (er beginnt mit CC1:) und klicke dann noch einmal hier.",
+                "There is no code in the clipboard.\nCopy one (it starts with CC1:), then click here again."));
+            return;
+        }
+        string Line(Share.Entry e) => (e.Def is RelicDef ? T("Relikt: ", "Relic: ") : T("Karte: ", "Card: ")) + e.OldTitle
+            + (e.AddsPicture ? T(" (schon da, das Bild kommt dazu)", " (already there, the picture will be added)")
+                : e.Existing != null ? T(" (schon da)", " (already there)")
+                : e.Def.Title != e.OldTitle ? T($" (wird zu „{e.Def.Title}“)", $" (becomes “{e.Def.Title}”)") : "");
+        Note(box, string.Join("\n", found.Take(12).Select(Line)) + (found.Count > 12 ? "\n" + T($"… und {found.Count - 12} weitere", $"… and {found.Count - 12} more") : ""));
+        if (!Share.Fits(found)) { Note(box, Words.Full); return; }
+        if (found.All(e => e.Existing != null && !e.AddsPicture)) return;
+        Btn(box, T("Übernehmen", "Add"), () =>
+        {
+            close();
+            Share.Import(found);
+            // Die Seite zeigen, auf der das Erste davon steht
+            var first = found.FirstOrDefault(e => e.Existing == null && e.Def is T) ?? found.FirstOrDefault(e => e.Existing == null) ?? found[0];
+            var def = first.Existing ?? first.Def;
+            if (def is RelicDef) Workbench<RelicDef>._lastSlot = def.Slot; else Workbench<CardDef>._lastSlot = def.Slot;
+            Callable.From(() => Open(def is RelicDef)).CallDeferred();
+        });
+    }
+
+    static void Note(Node box, string text, int size = 20)
+    {
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(440, 0) };
+        label.AddThemeFontSizeOverride("font_size", size);
+        box.AddChild(label);
+    }
+
+
     // ---------- Bausteine ----------
 
     void ShowBlocks()
@@ -345,7 +499,7 @@ abstract class Workbench<T> where T : Def, new()
         foreach (var block in _blocks[_tab].Blocks)
         {
             var button = Btn(_blockList, block.Text.Trim(), () => Insert(block));
-            button.AddThemeFontSizeOverride("font_size", 17);
+            Style.Chip(button);
             button.FocusMode = Control.FocusModeEnum.None; // der Textcursor bleibt, wo er ist
         }
         _blockScroll.ScrollVertical = 0;

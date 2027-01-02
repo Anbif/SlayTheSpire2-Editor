@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
 using static CardCreator.Lang;
@@ -388,6 +389,28 @@ class Describe
             Do.DeckTransform => T(" zum Verwandeln", " to transform"), Do.DeckCopy => T(" zum Duplizieren", " to duplicate"),
             Do.Discard => T(" zum Abwerfen", " to discard"), Do.Exhaust => T(" zum Erschöpfen", " to exhaust"), _ => ""
         } + ".";
+    }
+
+    static readonly HashSet<string> Tags = new() { "gold", "blue", "red", "green", "purple", "orange", "aqua", "pink", "sine", "jitter", "thinky_dots", "b", "i", "u" };
+
+    // Ein selbst geschriebener Text. Das Spiel verträgt keine offenen oder falsch verschachtelten Marken,
+    // beim Tippen gibt es die aber ständig. Fehlendes wird ergänzt, Unbekanntes erscheint als normaler Text.
+    public static string Own(string text)
+    {
+        var open = new Stack<string>();
+        var result = Regex.Replace(Safe(text.Trim()), @"\[img\](?<img>res://images/packed/sprite_fonts/\w+\.png)\[/img\]|\[(?:lb|rb)\]|\[(?<end>/?)(?<tag>\w+)\]|\[", m =>
+        {
+            if (m.Groups["img"].Success) return Godot.ResourceLoader.Exists(m.Groups["img"].Value) ? m.Value : "";
+            if (m.Value is "[lb]" or "[rb]") return m.Value;
+            var tag = m.Groups["tag"].Value;
+            if (!Tags.Contains(tag)) return "[lb]" + m.Value[1..];
+            if (m.Groups["end"].Value == "") { open.Push(tag); return m.Value; }
+            if (!open.Contains(tag)) return "";
+            var closed = "";
+            while (open.Pop() is var top) { closed += $"[/{top}]"; if (top == tag) break; }
+            return closed;
+        });
+        return result + string.Concat(open.Select(t => $"[/{t}]"));
     }
 
     // Geschweifte Klammern haben in den Spieltexten eine eigene Bedeutung

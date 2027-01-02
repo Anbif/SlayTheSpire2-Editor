@@ -124,14 +124,21 @@ class Shelf<T> where T : Def, new()
     // gespeicherte Runs merken sich nur die Platznummer
     public T? Create(string title)
     {
+        var def = Add(new T { Title = title });
+        if (def != null) Store.Changed(def);
+        return def;
+    }
+
+    // Trägt nur ein, danach gehört ein Store.Changed
+    public T? Add(T def)
+    {
         for (var i = 0; i < Slots.Max; i++)
         {
             var slot = (_next - 1 + i) % Slots.Max + 1;
             if (Get(slot) != null) continue;
             _next = slot % Slots.Max + 1;
-            var def = new T { Slot = slot, Title = title };
+            def.Slot = slot;
             _items.Add(def);
-            Store.Changed(def);
             return def;
         }
         return null;
@@ -163,14 +170,17 @@ static class Store
     public static void Delete(CardDef def) => CardShelf.Delete(def);
 
     // Nach jeder Änderung: speichern, Texte erneuern und die Karten im Spiel neu aufbauen
-    public static void Changed(Def def)
+    public static void Changed(Def def) => Changed(new[] { def });
+
+    public static void Changed(IReadOnlyCollection<Def> defs)
     {
-        if (def is RelicDef) RelicShelf.Save(); else CardShelf.Save();
+        if (defs.Any(d => d is RelicDef)) RelicShelf.Save();
+        if (defs.Any(d => d is CardDef)) CardShelf.Save();
         // Karten und Relikte können sich gegenseitig beim Namen nennen
         foreach (var d in Cards) d.Reparse();
         foreach (var d in Relics) d.Reparse();
-        if (def is CardDef) Slots.Rebuild(def.Slot);
-        foreach (var d in Cards) if (d != def && d.Script.Contains('"')) Slots.Rebuild(d.Slot);
+        foreach (var d in defs) if (d is CardDef) Slots.Rebuild(d.Slot);
+        foreach (var d in Cards) if (!defs.Contains(d) && d.Script.Contains('"')) Slots.Rebuild(d.Slot);
         WriteTexts();
     }
 
@@ -204,7 +214,7 @@ static class Store
                 var id = Slots.Id(slot).Entry;
                 var def = Session.Card(slot);
                 cards[id + ".description"] = def == null ? ""
-                    : def.Text.Trim() != "" ? Describe.Safe(def.Text.Trim()) : Describe.Card(def.Parsed);
+                    : def.Text.Trim() != "" ? Describe.Own(def.Text) : Describe.Card(def.Parsed);
                 if (def == null) continue;
                 foreach (var once in new[] { false, true })
                 foreach (var upgraded in new[] { false, true })
@@ -216,7 +226,7 @@ static class Store
                 var id = Slots.RelicId(slot).Entry;
                 var def = Session.Relic(slot);
                 relics[id + ".description"] = def == null ? ""
-                    : def.Text.Trim() != "" ? Describe.Safe(def.Text.Trim()) : Describe.Relic(def.Parsed);
+                    : def.Text.Trim() != "" ? Describe.Own(def.Text) : Describe.Relic(def.Parsed);
                 relics[id + ".flavor"] = "";
             }
             LocManager.Instance.GetTable("relics").MergeWith(relics);

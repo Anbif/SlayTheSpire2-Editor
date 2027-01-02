@@ -88,6 +88,54 @@ static class Style
         return box;
     }
 
+    static readonly Color TrayColor = new(0.055f, 0.085f, 0.1f);
+
+    // Kasten für die Bausteine
+    public static StyleBoxFlat Tray()
+    {
+        var box = new StyleBoxFlat { BgColor = TrayColor };
+        box.SetCornerRadiusAll(8);
+        box.SetContentMarginAll(12);
+        return box;
+    }
+
+    // Kategorie: nur Text, die gewählte geht mit goldener Kante in den Kasten über
+    public static void Tab(Button button)
+    {
+        StyleBoxFlat Box(Color back, Color edge)
+        {
+            var box = new StyleBoxFlat { BgColor = back, BorderColor = edge, BorderWidthLeft = 4, CornerRadiusTopLeft = 6, CornerRadiusBottomLeft = 6 };
+            (box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (14, 16, 7, 7);
+            return box;
+        }
+        button.AddThemeStyleboxOverride("normal", Box(Colors.Transparent, Colors.Transparent));
+        button.AddThemeStyleboxOverride("hover", Box(new Color(1, 1, 1, 0.07f), Colors.Transparent));
+        foreach (var state in new[] { "pressed", "hover_pressed" }) button.AddThemeStyleboxOverride(state, Box(TrayColor, StsColors.gold));
+        button.AddThemeColorOverride("font_color", new Color(StsColors.cream, 0.75f));
+        button.AddThemeColorOverride("font_hover_color", StsColors.cream);
+        button.AddThemeFontSizeOverride("font_size", 19);
+        button.Alignment = HorizontalAlignment.Left;
+        button.FocusMode = Control.FocusModeEnum.None;
+    }
+
+    // Baustein: flaches Kärtchen mit dünnem Rand
+    public static void Chip(Button button)
+    {
+        StyleBoxFlat Box(Color back, Color edge)
+        {
+            var box = new StyleBoxFlat { BgColor = back, BorderColor = edge };
+            box.SetBorderWidthAll(1);
+            box.SetCornerRadiusAll(6);
+            (box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (10, 10, 5, 5);
+            return box;
+        }
+        button.AddThemeStyleboxOverride("normal", Box(new Color(0.15f, 0.21f, 0.23f), new Color(0.3f, 0.41f, 0.43f)));
+        button.AddThemeStyleboxOverride("hover", Box(new Color(0.2f, 0.29f, 0.31f), StsColors.gold));
+        button.AddThemeStyleboxOverride("pressed", Box(new Color(0.27f, 0.38f, 0.4f), StsColors.gold));
+        if (Load<Font>("res://themes/kreon_regular_glyph_space_one.tres") is { } regular) button.AddThemeFontOverride("font", regular);
+        button.AddThemeFontSizeOverride("font_size", 17);
+    }
+
     public static Label Title(string text)
     {
         var label = new Label { Text = text };

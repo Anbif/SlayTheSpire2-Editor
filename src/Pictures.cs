@@ -84,6 +84,33 @@ static class Pictures
         return Loaded[key] = ImageTexture.CreateFromImage(image);
     }
 
+    // Klein genug für einen Textcode
+    public static byte[]? Small(Def def)
+    {
+        if (def.Image == "" || Read(PathOf(def.Image)) is not { } image) return null;
+        image.Resize(def.PictureSize.X / 2, def.PictureSize.Y / 2, Image.Interpolation.Lanczos);
+        if (image.DetectAlpha() == Image.AlphaMode.None) image.Convert(Image.Format.Rgb8);
+        return image.SaveWebpToBuffer(true, 0.8f);
+    }
+
+    // Bild aus einem fremden Code. Die Größe steht am Anfang und wird vor dem Entpacken geprüft.
+    public static Image? FromWebp(byte[] data)
+    {
+        if (data is not [0x52, 0x49, 0x46, 0x46, _, _, _, _, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, ..] || data.Length < 30) return null;
+        var (width, height) = (char)data[15] switch
+        {
+            ' ' => ((data[26] | data[27] << 8) & 0x3FFF, (data[28] | data[29] << 8) & 0x3FFF),
+            'L' => (1 + ((data[22] & 0x3F) << 8 | data[21]), 1 + ((data[24] & 0x0F) << 10 | data[23] << 2 | data[22] >> 6)),
+            'X' => (1 + (data[24] | data[25] << 8 | data[26] << 16), 1 + (data[27] | data[28] << 8 | data[29] << 16)),
+            _ => (0, 0)
+        };
+        if (width is < 1 or > 2048 || height is < 1 or > 2048) return null;
+        var image = new Image();
+        if (image.LoadWebpFromBuffer(data) != Godot.Error.Ok || image.IsEmpty()) return null;
+        if (image.GetFormat() != Image.Format.Rgba8) image.Convert(Image.Format.Rgba8);
+        return image;
+    }
+
     // Erkennt das Format am Inhalt, denn Dateiendungen stimmen oft nicht
     public static Image? Read(string path)
     {

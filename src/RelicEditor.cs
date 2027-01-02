@@ -35,7 +35,7 @@ class RelicEditor : Workbench<RelicDef>
         T($"Mehr als {Slots.Max} Relikte sind nicht möglich", $"You can't have more than {Slots.Max} relics"),
         T("Zum Beispiel:\nBeim Aufheben: Wähle bis zu 2 Karten aus 5.\nNach jedem Kampf: Heile 3 TP.",
             "For example:\nUpon pickup: Choose up to 2 cards from 5.\nAfter each combat: Heal 3 HP."),
-        T("Eigener Relikttext (leer lassen für den automatischen)", "Own relic text (leave empty for the automatic one)"),
+        T("Relikttext", "Relic text"),
         T("Schreibe frei oder klicke unten auf Bausteine. Ohne Auslöser wirkt es beim Aufheben.",
             "Type freely or click the blocks below. Without a trigger it happens upon pickup."));
 
@@ -65,7 +65,7 @@ class RelicEditor : Workbench<RelicDef>
         Zone(-150, -328, 150, -288, Zoom, T("Seltenheit ändern", "Change rarity"), zone => Menu(zone,
             Rarities.Select(r => (RarityName(r), Current!.Rarity == r, (Action)(() => SetRarity(r))))));
         Zone(-130, -243, 130, 17, Zoom, T("Bild ändern", "Change picture"), _ => Crop.Open(Root, Current!, null, () => Edit(_ => { })));
-        Zone(-270, 70, 270, 350, Zoom, T("Funktion bearbeiten", "Edit function"), _ => ScriptField.GrabFocus());
+        Zone(-270, 70, 270, 350, Zoom, T("Relikttext ändern", "Change relic text"), _ => EditText());
 
         _pool = Option(T("Welche Charaktere das Relikt bekommen können", "Which characters can get this relic"), at =>
             Menu(at, (Random(Current!) ? Owners().Append(("-", T("Nirgends zufällig", "Never at random"))) : Owners())

@@ -34,7 +34,7 @@ class CardEditor : Workbench<CardDef>
         T($"Mehr als {Slots.Max} Karten sind nicht möglich", $"You can't have more than {Slots.Max} cards"),
         T("Zum Beispiel:\nFüge 6 (9) Schaden zu.\nWenn keine Karten auf der Hand sind: Ziehe 2 Karten.",
             "For example:\nDeal 6 (9) damage.\nIf your hand is empty: Draw 2 cards."),
-        T("Eigener Kartentext (leer lassen für den automatischen)", "Own card text (leave empty for the automatic one)"),
+        T("Kartentext", "Card text"),
         T("Schreibe frei oder klicke unten auf Bausteine. 6 (9) heißt: 6, verbessert 9.",
             "Type freely or click the blocks below. 6 (9) means: 6, upgraded 9."));
 
@@ -75,7 +75,7 @@ class CardEditor : Workbench<CardDef>
 
         Zone(-124, -148, 124, 0, CardScale, T("Bild ändern", "Change picture"), _ =>
             Crop.Open(Root, Current!, CustomCard.Of(Current!).Frame, () => Edit(_ => { })));
-        Zone(-122, 40, 122, 176, CardScale, T("Funktion bearbeiten", "Edit function"), _ => ScriptField.GrabFocus());
+        Zone(-122, 40, 122, 176, CardScale, T("Kartentext ändern", "Change card text"), _ => EditText());
         Zone(-100, -204, 138, -150, CardScale, T("Titel ändern", "Change title"), _ => EditTitle());
         Zone(-48, 2, 48, 38, CardScale, T("Kartentyp ändern", "Change type"), zone => Menu(zone,
             new[] { CardType.Attack, CardType.Skill, CardType.Power, CardType.Curse, CardType.Status }
