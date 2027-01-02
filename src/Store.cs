@@ -22,9 +22,12 @@ abstract class Def
     public string Text { get; set; } = "";   // leer = Text aus der Funktion
     public string Pool { get; set; } = "";   // Kartenpool, leer = alle Charaktere, "-" = nirgends
     public string Image { get; set; } = "";  // Dateiname des fertigen Ausschnitts
+    public string GameImage { get; set; } = ""; // stattdessen das Bild dieser Karte oder dieses Relikts aus dem Spiel
     public float CropX { get; set; }
     public float CropY { get; set; }
     public float CropZoom { get; set; } = 1;
+    public bool MultiplayerOnly { get; set; }
+    [JsonIgnore] public bool Allowed => !MultiplayerOnly || Session.Multi; // gibt es das im laufenden Run?
 
     [JsonIgnore] public abstract Vector2I PictureSize { get; }
     [JsonIgnore] public abstract string FileName { get; }

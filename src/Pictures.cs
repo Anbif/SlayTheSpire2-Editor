@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Godot;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Models;
 
 namespace CardCreator;
 
@@ -16,9 +18,31 @@ static class Pictures
     static bool Missing(Def def) => def.Home != null && !File.Exists(PathOf(def.Image));
     public static string SourceOf(Def def) => PathOf($"{def.FileName}_original.png");
 
+    // ---------- Bilder aus dem Spiel ----------
+
+    public static CardModel? GameCard(string? entry) => string.IsNullOrEmpty(entry) ? null
+        : ModelDb.GetByIdOrNull<CardModel>(new ModelId(ModelDb.GetCategory(typeof(CardModel)), entry)) is { } card and not CustomCard && Usable(card) ? card : null;
+    public static RelicModel? GameRelic(string? entry) => string.IsNullOrEmpty(entry) ? null
+        : ModelDb.GetByIdOrNull<RelicModel>(new ModelId(ModelDb.GetCategory(typeof(RelicModel)), entry)) is { } relic and not CustomRelic && Usable(relic) ? relic : null;
+
+    // Ahnenkarten haben ein Hochformat, das nicht ins Bildfeld passt
+    public static bool Usable(CardModel card) => card.Rarity != CardRarity.Ancient && ResourceLoader.Exists(card.PortraitPath);
+    public static bool Usable(RelicModel relic) => ResourceLoader.Exists(relic.PackedIconPath);
+    public static bool Known(Def def) => def is RelicDef ? GameRelic(def.GameImage) != null : GameCard(def.GameImage) != null;
+
+    // Das eigene Original bleibt liegen, damit man später dorthin zurückkann
+    public static void UseGame(Def def, string entry)
+    {
+        if (def.Image != "") Remove(PathOf(def.Image));
+        (def.Image, def.GameImage) = ("", entry);
+    }
+
+    // ---------- Eigene Bilder ----------
+
     // Reliktbild in der gewünschten Größe, auf Wunsch rund
     public static Texture2D? Relic(RelicDef def, int size)
     {
+        if (GameRelic(def.GameImage) is { } relic) return size > 100 ? relic.BigIcon : relic.Icon;
         if (def.Image == "") return null;
         var key = $"{def.Image}@{size}{(def.Round ? "r" : "")}";
         if (Loaded.TryGetValue(key, out var texture)) return texture;
@@ -32,6 +56,7 @@ static class Pictures
     // Weißer Umriss, den das Spiel hinter das kleine Bild legt
     public static Texture2D? Outline(RelicDef def, int size)
     {
+        if (GameRelic(def.GameImage) is { } relic) return relic.IconOutline;
         if (def.Image == "") return null;
         var key = $"{def.Image}@{size}{(def.Round ? "r" : "")}o";
         if (Loaded.TryGetValue(key, out var texture)) return texture;
@@ -66,6 +91,7 @@ static class Pictures
 
     public static Texture2D? Portrait(CardDef def)
     {
+        if (GameCard(def.GameImage) is { } card) return card.Portrait;
         if (def.Image == "") return null;
         if (Loaded.TryGetValue(def.Image, out var texture)) return texture;
         if (Missing(def) || Read(PathOf(def.Image)) is not { } image) return null;
@@ -76,9 +102,11 @@ static class Pictures
     public static Texture2D? Icon(CardDef def, int size)
     {
         if (Portrait(def) is not { } portrait) return null;
-        var key = $"{def.Image}@{size}";
+        var key = $"{def.Image}{def.GameImage}@{size}";
         if (Loaded.TryGetValue(key, out var texture)) return texture;
-        var image = portrait.GetImage().GetRegion(new Rect2I((def.PictureSize.X - def.PictureSize.Y) / 2, 0, def.PictureSize.Y, def.PictureSize.Y));
+        var image = ImageOf(portrait);
+        var (width, height) = (image.GetWidth(), image.GetHeight());
+        image = image.GetRegion(new Rect2I(Math.Max(0, (width - height) / 2), 0, Math.Min(width, height), height));
         image.Resize(size, size, Image.Interpolation.Lanczos);
         Circle(image, 0); // runde Form wie die übrigen Symbole
         return Loaded[key] = ImageTexture.CreateFromImage(image);
@@ -145,7 +173,7 @@ static class Pictures
         var file = $"{def.FileName}_{DateTime.Now:yyyyMMddHHmmssfff}.png";
         image.SavePng(PathOf(file));
         source.SavePng(SourceOf(def));
-        def.Image = file;
+        (def.Image, def.GameImage) = (file, "");
         (def.CropX, def.CropY, def.CropZoom) = (region.Position.X / source.GetWidth(), region.Position.Y / source.GetHeight(), zoom);
         if (old != "") Remove(PathOf(old));
     }

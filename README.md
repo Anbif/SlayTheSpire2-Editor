@@ -2,11 +2,13 @@
 
 A mod for Slay the Spire 2 to build your own cards and relics in the main menu. Write the effect as plain text, the mod turns it into a working card.
 
-![Card editor](workshop/previews/1-card-editor.jpg)
+![Card overview](workshop/previews/1-card-overview.jpg)
 
-![Relic editor](workshop/previews/2-relic-editor.jpg)
+![Card editor](workshop/previews/2-card-editor.jpg)
 
-![Custom text with colors](workshop/previews/4-custom-text.jpg)
+| Relic editor | Pictures from the game |
+| --- | --- |
+| ![Relic editor](workshop/previews/4-relic-editor.jpg) | ![Pictures from the game](workshop/previews/6-game-pictures.jpg) |
 
 ## Features
 
@@ -14,9 +16,11 @@ A mod for Slay the Spire 2 to build your own cards and relics in the main menu. 
 - Relics: effects in and out of combat, as random finds, starting relics or rewards from Ancients
 - Effects are written as plain text. Click the building blocks next to the text field or type them yourself, the editor tells you right away what it understood
 - Upgrades in brackets: `Deal 6 (9) damage`
-- Use your own pictures (PNG, JPG, WEBP, BMP) and crop them in the game
+- Use your own pictures (PNG, JPG, WEBP, BMP) and crop them in the game, or pick the picture of any card or relic from the game
 - Write your own description text with colors and effects: click the text on the card or relic
 - Put cards into your starting deck
+- Find your creations with the filters of the game's card library: search, character, type, rarity, cost
+- Mark cards and relics as multiplayer only
 - Let relics offer a choice of other relics: exactly, up to, at least or any number out of up to 12
 - Up to 100 cards and 100 relics
 - Share cards and relics as text codes: copy, paste into a chat, import
@@ -56,15 +60,15 @@ Upon pickup: Choose up to 2 rare relics from 5.
 ## How to use
 
 1. Open **Card Creator** in the main menu.
-2. Choose **New card** or **New relic** and click any part of it to change it.
+2. Choose **New card** or **New relic**, or click one in the overview. In the editor, click any part of it to change it.
 3. Write the function on the right until it says "Everything understood".
 4. Start a run.
 
 ## Sharing
 
-- **Export** copies the selected card or relic, or everything you have, as a text code that starts with `CC1:`. Other custom cards and relics it mentions are included.
+- **Export** copies a text code that starts with `CC1:`. In the overview it covers what is shown or everything you have, in the editor the open card or relic. Other custom cards and relics it mentions are included.
 - **Import** reads codes from the clipboard, shows what is inside and adds it. Card, relic and power names are translated to the game's language.
-- Pictures are optional. They make the code much longer, often too long for a chat message.
+- Your own pictures are optional. They make the code much longer, often too long for a chat message.
 
 ## Good to know
 

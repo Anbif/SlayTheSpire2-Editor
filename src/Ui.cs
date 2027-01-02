@@ -61,21 +61,81 @@ static class Ui
         catch (Exception e) { Mod.Error(e); }
     }
 
-    public static void Editor() => Open(_relics);
+    // Vom Hauptmenü aus beginnt die Übersicht ohne Filter
+    public static void Editor()
+    {
+        Library<CardDef>.Reset();
+        Library<RelicDef>.Reset();
+        Open(_relics);
+    }
 
+    // Die Übersicht
     public static void Open(bool relics)
     {
         Close();
         if (NGame.Instance == null) return;
         _relics = relics;
-        if (relics) Show(new RelicEditor()); else Show(new CardEditor());
+        if (relics) Show(new RelicLibrary()); else Show(new CardLibrary());
     }
 
-    static void Show<T>(Workbench<T> editor) where T : Def, new()
+    static void Show<T>(Library<T> library) where T : Def, new()
     {
+        _root = library.Root;
+        _onClose = library.Closed;
+        library.Build();
+    }
+
+    // Der Editor für eine Karte oder ein Relikt, zurück geht es zur Übersicht
+    public static void Edit(Def def, bool title = false)
+    {
+        Close();
+        if (NGame.Instance == null) return;
+        _relics = def is RelicDef;
+        if (def is RelicDef relic) Show(new RelicEditor(), relic, title); else Show(new CardEditor(), (CardDef)def, title);
+    }
+
+    static void Show<T>(Workbench<T> editor, T def, bool title) where T : Def, new()
+    {
+        Library<T>.Focus = def.Slot;
         _root = editor.Root;
         _onClose = editor.Closed;
-        editor.Build();
+        editor.Build(def, title);
+    }
+
+    // Hängt ein Fenster ins Spiel, Hinweise und Popups bleiben darüber
+    public static void Attach(Control root, Action ready)
+    {
+        var game = NGame.Instance!;
+        var tips = game.HoverTipsContainer;
+        Callable.From(() =>
+        {
+            if (!GodotObject.IsInstanceValid(root) || root.IsQueuedForDeletion()) return;
+            game.AddChild(root);
+            if (tips != null) game.MoveChild(root, tips.GetIndex());
+            ready();
+        }).CallDeferred();
+    }
+
+    // Der originale Zurück-Pfeil des Spiels (reagiert auch auf Esc und Controller)
+    public static void AddBack(Control root, Action action)
+    {
+        try
+        {
+            var back = ResourceLoader.Load<PackedScene>("res://scenes/ui/back_button.tscn").Instantiate<NBackButton>();
+            // Erst nach dem Klick wechseln, denn dabei verschwindet der Pfeil selbst
+            back.Connect(NClickableControl.SignalName.Released, Callable.From<NClickableControl>(_ =>
+                Callable.From(() => { if (IsOpen(root)) action(); }).CallDeferred()));
+            back.Ready += () => Callable.From(() =>
+            {
+                if (GodotObject.IsInstanceValid(back) && back.IsInsideTree()) back.Enable();
+            }).CallDeferred();
+            root.AddChild(back);
+        }
+        catch (Exception e)
+        {
+            Mod.Error(e);
+            Btn(root, T("Zurück", "Back"), action).Position = new Vector2(16, 760);
+        }
     }
 
     public static bool IsOpen(Control root) => _root == root;

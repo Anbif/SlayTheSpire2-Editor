@@ -6,9 +6,11 @@ Build your own cards and relics in the main menu. Write the effect as plain text
 [*]Relics: effects in and out of combat, as random finds, starting relics or rewards from Ancients
 [*]Click building blocks or type the effect yourself, the editor tells you right away what it understood
 [*]Upgrades in brackets: Deal 6 (9) damage
-[*]Use your own pictures (PNG, JPG, WEBP, BMP) and crop them in the game
+[*]Use your own pictures (PNG, JPG, WEBP, BMP) and crop them in the game, or pick the picture of any card or relic from the game
 [*]Write your own description text with colors and effects
 [*]Put cards into your starting deck
+[*]Find your creations with the filters of the game's card library: search, character, type, rarity, cost
+[*]Mark cards and relics as multiplayer only
 [*]Let relics offer a choice of other relics: exactly, up to, at least or any number out of up to 12
 [*]Up to 100 cards and 100 relics
 [*]Share cards and relics as text codes: copy, paste into a chat, import

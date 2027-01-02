@@ -94,7 +94,7 @@ static class Share
         public List<Def> Needs = new(); // andere Teile desselben Codes, die darin vorkommen
         internal Dictionary<string, Def> Parts = new();
         internal Dictionary<string, string> Swaps = new(), Powers = new(); // fremder Name -> hiesiger, für alle im Code gleich
-        public bool AddsPicture => Existing is { Image: "" } && Picture != null;
+        public bool AddsPicture => Existing is { Image: "", GameImage: "" } && (Picture != null || Def.GameImage != "");
     }
 
     // Sucht Codes in beliebigem Text. Null, wenn keiner da ist; eine Ausnahme mit Erklärung, wenn er kaputt ist.
@@ -163,6 +163,7 @@ static class Share
         def.Script = Cut(def.Script, 10_000);
         def.Text = Cut(def.Text, 2_000);
         (def.Image, def.CropX, def.CropY, def.CropZoom) = ("", 0, 0, 1);
+        if (!Pictures.Known(def)) def.GameImage = "";
         if (def.Pool is null || def.Pool is not ("" or "-") && !ModelDb.AllCardPools.Any(p => p.Id.Entry == def.Pool)) def.Pool = "";
         if (def is CardDef card)
         {
@@ -242,7 +243,7 @@ static class Share
     static string Look(Def def, string script)
     {
         var node = def is RelicDef relic ? JsonSerializer.SerializeToNode(relic, Json)! : JsonSerializer.SerializeToNode((CardDef)def, Json)!;
-        foreach (var key in new[] { "Slot", "Title", "Image", "CropX", "CropY", "CropZoom" }) node.AsObject().Remove(key);
+        foreach (var key in new[] { "Slot", "Title", "Image", "GameImage", "CropX", "CropY", "CropZoom" }) node.AsObject().Remove(key);
         node["Script"] = script;
         return node.ToJsonString();
     }
@@ -292,7 +293,8 @@ static class Share
                 if (e.Def is RelicDef relic) Store.RelicShelf.Add(relic); else Store.CardShelf.Add((CardDef)e.Def);
             }
             var def = e.Existing ?? e.Def;
-            if (e.Picture != null && def.Image == "") Pictures.Apply(def, e.Picture, new Rect2(Vector2.Zero, e.Picture.GetSize()), 1);
+            if (e.AddsPicture && e.Picture == null) def.GameImage = e.Def.GameImage;
+            if (e.Picture != null && def.Image == "" && def.GameImage == "") Pictures.Apply(def, e.Picture, new Rect2(Vector2.Zero, e.Picture.GetSize()), 1);
         }
         Store.Changed(entries.Select(e => e.Existing ?? e.Def).ToList());
     }

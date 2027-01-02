@@ -21,22 +21,20 @@ class CardEditor : Workbench<CardDef>
 
     NCard? _card;
     bool _upgraded;
-    Button _rarity = null!, _pool = null!, _deck = null!, _upgrade = null!;
+    Button _rarity = null!, _pool = null!, _deck = null!, _upgrade = null!, _multi = null!;
 
-    protected override Shelf<CardDef> Shelf => Store.CardShelf;
     protected override bool Relics => false;
-    protected override Vector2 AreaSize => new(620, 800);
+    protected override Vector2 AreaSize => new(860, 800);
     protected override float RightWidth => 690;
-    protected override (string, string, string, string, string, string, string, string, string) Words => (
-        T("Neue Karte", "New card"), T("Erste Karte bauen", "Build your first card"),
-        T("Karte löschen", "Delete card"), T("Karte löschen?", "Delete card?"),
+    protected override (string, string, string, string, string, string, string) Words => (
+        T("Neue Karte", "New card"),
         T("Klicke auf einen Teil der Karte, um ihn zu ändern", "Click any part of the card to change it"),
-        T($"Mehr als {Slots.Max} Karten sind nicht möglich", $"You can't have more than {Slots.Max} cards"),
         T("Zum Beispiel:\nFüge 6 (9) Schaden zu.\nWenn keine Karten auf der Hand sind: Ziehe 2 Karten.",
             "For example:\nDeal 6 (9) damage.\nIf your hand is empty: Draw 2 cards."),
         T("Kartentext", "Card text"),
         T("Schreibe frei oder klicke unten auf Bausteine. 6 (9) heißt: 6, verbessert 9.",
-            "Type freely or click the blocks below. 6 (9) means: 6, upgraded 9."));
+            "Type freely or click the blocks below. 6 (9) means: 6, upgraded 9."),
+        T("Diese Karte kopieren", "Copy this card"), T("Diese Karte mit Bild kopieren", "Copy this card with picture"));
 
     static string TypeName(CardType type) => type.ToLocString().GetFormattedText();
     static string RarityName(CardRarity rarity) =>
@@ -73,8 +71,7 @@ class CardEditor : Workbench<CardDef>
             .Select(r => (RarityName(r), Current!.Rarity == r, (Action)(() => Edit(d => d.Rarity = r)))));
         PlaceTitle(-112, -200, 112, -158, CardScale);
 
-        Zone(-124, -148, 124, 0, CardScale, T("Bild ändern", "Change picture"), _ =>
-            Crop.Open(Root, Current!, CustomCard.Of(Current!).Frame, () => Edit(_ => { })));
+        Zone(-124, -148, 124, 0, CardScale, T("Bild ändern", "Change picture"), at => EditPicture(at, () => CustomCard.Of(Current!).Frame));
         Zone(-122, 40, 122, 176, CardScale, T("Kartentext ändern", "Change card text"), _ => EditText());
         Zone(-100, -204, 138, -150, CardScale, T("Titel ändern", "Change title"), _ => EditTitle());
         Zone(-48, 2, 48, 38, CardScale, T("Kartentyp ändern", "Change type"), zone => Menu(zone,
@@ -86,9 +83,11 @@ class CardEditor : Workbench<CardDef>
             at => Menu(at, PoolNames().Select(p => (p.Name, Current!.Pool == p.Id, (Action)(() => Edit(d => d.Pool = p.Id))))));
         _deck = Option(T("Jeder neue Run beginnt mit dieser Karte im Deck", "Every new run starts with this card in the deck"),
             _ => Edit(d => d.InStartingDeck = !d.InStartingDeck));
+        _multi = Option(T("Die Karte gibt es nur in Runs mit mehreren Spielern", "The card only appears in runs with several players"), _ => Edit(d => d.MultiplayerOnly = !d.MultiplayerOnly));
         _upgrade = Btn(Options, T("Verbessert zeigen", "Show upgraded"), () => { });
         _upgrade.ToggleMode = true;
         _upgrade.Toggled += on => { _upgraded = on; Draw(); };
+        foreach (var button in new[] { _pool, _deck, _multi, _upgrade }) button.AddThemeFontSizeOverride("font_size", 19);
     }
 
     void SetType(CardType type) => Edit(d =>
@@ -108,9 +107,6 @@ class CardEditor : Workbench<CardDef>
         }
     });
 
-    protected override string Info(CardDef def) =>
-        def.Type is CardType.Curse or CardType.Status ? TypeName(def.Type) : $"{TypeName(def.Type)} · {RarityName(def.Rarity)}";
-
     protected override IEnumerable<string> Problems(CardDef def)
     {
         foreach (var error in def.Parsed.Errors) yield return error;
@@ -118,32 +114,30 @@ class CardEditor : Workbench<CardDef>
             yield return T("X zählt nur, wenn die Karte X Mana kostet", "X only works if the card costs X");
     }
 
-    protected override void DrawPreview(CardDef? def)
+    // Zeichnet die Karte so, wie das Spiel sie zeigt. Auch die Übersicht nutzt das.
+    public static void Paint(ref NCard? card, CardDef def, bool upgraded, Control parent, float scale)
     {
-        if (def == null)
+        CardModel model = CustomCard.Of(def);
+        var up = upgraded && model.MaxUpgradeLevel > 0;
+        if (up)
         {
-            Closed();
-            return;
+            model = model.ToMutable();
+            model.UpgradeInternal(); // geänderte Werte erscheinen grün
         }
-        try
+        if (card == null)
         {
-            CardModel model = CustomCard.Of(def);
-            var up = _upgraded && model.MaxUpgradeLevel > 0;
-            if (up)
-            {
-                model = model.ToMutable();
-                model.UpgradeInternal(); // geänderte Werte erscheinen grün
-            }
-            if (_card == null)
-            {
-                _card = NCard.Create(model);
-                if (_card == null) return;
-                _card.Scale = Vector2.One * CardScale;
-                Art.AddChild(_card);
-            }
-            else _card.Model = model;
-            _card.UpdateVisuals(PileType.None, up ? CardPreviewMode.Upgrade : CardPreviewMode.Normal);
+            card = NCard.Create(model);
+            if (card == null) return;
+            card.Scale = Vector2.One * scale;
+            parent.AddChild(card);
         }
+        else card.Model = model;
+        card.UpdateVisuals(PileType.None, up ? CardPreviewMode.Upgrade : CardPreviewMode.Normal);
+    }
+
+    protected override void DrawPreview(CardDef def)
+    {
+        try { Paint(ref _card, def, _upgraded, Art, CardScale); }
         catch (Exception e)
         {
             Mod.Error(e);
@@ -162,11 +156,12 @@ class CardEditor : Workbench<CardDef>
         });
         _pool.Disabled = def.Type == CardType.Status;
         _deck.Text = def.InStartingDeck ? T("Startdeck: ja", "Starting deck: yes") : T("Startdeck: nein", "Starting deck: no");
+        _multi.Text = def.MultiplayerOnly ? T("Nur Mehrspieler: ja", "Multiplayer only: yes") : T("Nur Mehrspieler: nein", "Multiplayer only: no");
     }
 
     void CostMenu(Control at)
     {
-        var box = Flyout(at, out var close);
+        var box = Menus.Flyout(Root, at, out var close);
         box.AddThemeConstantOverride("separation", 10);
         void Row(string title, IEnumerable<(string Name, bool Selected, Action Choose)> entries)
         {

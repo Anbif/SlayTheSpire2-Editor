@@ -22,26 +22,24 @@ class RelicEditor : Workbench<RelicDef>
     MegaRichTextLabel _description = null!;
     TextureRect _image = null!;
     ShaderMaterial? _frame;
-    Button _pool = null!, _ancients = null!, _start = null!, _shape = null!;
+    Button _pool = null!, _ancients = null!, _start = null!, _shape = null!, _multi = null!;
 
-    protected override Shelf<RelicDef> Shelf => Store.RelicShelf;
     protected override bool Relics => true;
-    protected override Vector2 AreaSize => new(700, 800);
+    protected override Vector2 AreaSize => new(880, 800);
     protected override float RightWidth => 610;
-    protected override (string, string, string, string, string, string, string, string, string) Words => (
-        T("Neues Relikt", "New relic"), T("Erstes Relikt bauen", "Build your first relic"),
-        T("Relikt löschen", "Delete relic"), T("Relikt löschen?", "Delete relic?"),
+    protected override (string, string, string, string, string, string, string) Words => (
+        T("Neues Relikt", "New relic"),
         T("Klicke auf einen Teil des Relikts, um ihn zu ändern", "Click any part of the relic to change it"),
-        T($"Mehr als {Slots.Max} Relikte sind nicht möglich", $"You can't have more than {Slots.Max} relics"),
         T("Zum Beispiel:\nBeim Aufheben: Wähle bis zu 2 Karten aus 5.\nNach jedem Kampf: Heile 3 TP.",
             "For example:\nUpon pickup: Choose up to 2 cards from 5.\nAfter each combat: Heal 3 HP."),
         T("Relikttext", "Relic text"),
         T("Schreibe frei oder klicke unten auf Bausteine. Ohne Auslöser wirkt es beim Aufheben.",
-            "Type freely or click the blocks below. Without a trigger it happens upon pickup."));
+            "Type freely or click the blocks below. Without a trigger it happens upon pickup."),
+        T("Dieses Relikt kopieren", "Copy this relic"), T("Dieses Relikt mit Bild kopieren", "Copy this relic with picture"));
 
     static readonly RelicRarity[] Rarities =
         { RelicRarity.Common, RelicRarity.Uncommon, RelicRarity.Rare, RelicRarity.Shop, RelicRarity.Ancient, RelicRarity.Event };
-    static string RarityName(RelicRarity rarity) =>
+    public static string RarityName(RelicRarity rarity) =>
         new LocString("gameplay_ui", "RELIC_RARITY." + rarity.ToString().ToUpperInvariant()).GetFormattedText();
 
     // Nur diese findet man zufällig, die anderen kommen von Ahnen, Startausrüstung oder Effekten
@@ -64,7 +62,7 @@ class RelicEditor : Workbench<RelicDef>
         Zone(-250, -392, 250, -332, Zoom, T("Titel ändern", "Change title"), _ => EditTitle());
         Zone(-150, -328, 150, -288, Zoom, T("Seltenheit ändern", "Change rarity"), zone => Menu(zone,
             Rarities.Select(r => (RarityName(r), Current!.Rarity == r, (Action)(() => SetRarity(r))))));
-        Zone(-130, -243, 130, 17, Zoom, T("Bild ändern", "Change picture"), _ => Crop.Open(Root, Current!, null, () => Edit(_ => { })));
+        Zone(-130, -243, 130, 17, Zoom, T("Bild ändern", "Change picture"), at => EditPicture(at, () => null));
         Zone(-270, 70, 270, 350, Zoom, T("Relikttext ändern", "Change relic text"), _ => EditText());
 
         _pool = Option(T("Welche Charaktere das Relikt bekommen können", "Which characters can get this relic"), at =>
@@ -72,8 +70,9 @@ class RelicEditor : Workbench<RelicDef>
                 .Select(p => (p.Item2, Current!.Pool == p.Item1, (Action)(() => Edit(d => d.Pool = p.Item1))))));
         _ancients = Option(T("Welche Ahnen das Relikt als Belohnung anbieten", "Which Ancients offer this relic as a reward"), AncientMenu);
         _start = Option(T("Jeder neue Run beginnt mit diesem Relikt", "Every new run starts with this relic"), _ => Edit(d => d.AtStart = !d.AtStart));
+        _multi = Option(T("Das Relikt gibt es nur in Runs mit mehreren Spielern", "The relic only appears in runs with several players"), _ => Edit(d => d.MultiplayerOnly = !d.MultiplayerOnly));
         _shape = Option(T("Bilder ohne durchsichtigen Hintergrund rund zuschneiden", "Cut pictures without transparency into a circle"), _ => Edit(d => d.Round = !d.Round));
-        foreach (var button in new[] { _pool, _ancients, _start, _shape }) button.AddThemeFontSizeOverride("font_size", 19);
+        foreach (var button in new[] { _pool, _ancients, _start, _multi, _shape }) button.AddThemeFontSizeOverride("font_size", 19);
     }
 
     void BuildView()
@@ -113,7 +112,7 @@ class RelicEditor : Workbench<RelicDef>
     // Mehrere Ahnen ankreuzen, das Menü bleibt dabei offen
     void AncientMenu(Button at)
     {
-        var box = Flyout(at, out _);
+        var box = Menus.Flyout(Root, at, out _);
         box.AddChild(new Label { Text = T("Wird angeboten von", "Offered by") });
         var grid = new GridContainer { Columns = 2 };
         box.AddChild(grid);
@@ -150,13 +149,10 @@ class RelicEditor : Workbench<RelicDef>
         }
     }
 
-    protected override string Info(RelicDef def) => RarityName(def.Rarity);
     protected override IEnumerable<string> Problems(RelicDef def) => def.Parsed.Errors;
 
-    protected override void DrawPreview(RelicDef? def)
+    protected override void DrawPreview(RelicDef def)
     {
-        if (_view != null) _view.Visible = def != null;
-        if (def == null) return;
         if (_view != null)
         {
             try
@@ -193,6 +189,7 @@ class RelicEditor : Workbench<RelicDef>
         _ancients.Text = T("Ahnen: ", "Ancients: ") + (names.Count switch { 0 => T("keine", "none"), 1 => names[0], _ => $"{names.Count}" })
             + (names.Count > 0 && def.AncientChance < 100 ? $" ({def.AncientChance} %)" : "");
         _start.Text = def.AtStart ? T("Startrelikt: ja", "Starting relic: yes") : T("Startrelikt: nein", "Starting relic: no");
+        _multi.Text = def.MultiplayerOnly ? T("Nur Mehrspieler: ja", "Multiplayer only: yes") : T("Nur Mehrspieler: nein", "Multiplayer only: no");
         _shape.Text = def.Round ? T("Rund", "Round") : T("Eckig", "Square");
         _shape.Visible = def.Image != "";
     }

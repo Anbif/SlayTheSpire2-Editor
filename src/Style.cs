@@ -65,6 +65,18 @@ static class Style
         return theme;
     }
 
+    // Weniger Rand, damit zwei Knöpfe nebeneinander in die Filterleiste passen
+    public static void Narrow(Button button)
+    {
+        var plate = Load<Texture2D>("res://images/ui/reward_screen/reward_item_button.png");
+        foreach (var (state, brightness) in new[] { ("normal", 0.6f), ("hover", 0.85f), ("pressed", 1.1f) })
+        {
+            var box = Plate(plate, brightness);
+            box.ContentMarginLeft = box.ContentMarginRight = 4;
+            button.AddThemeStyleboxOverride(state, box);
+        }
+    }
+
     // Fläche wie die Seitenleiste der Kartenbibliothek
     public static StyleBoxFlat Sidebar()
     {

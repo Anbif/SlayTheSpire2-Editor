@@ -100,7 +100,7 @@ static class Crop
         slider.ValueChanged += value => Zoom((float)value, View / 2);
 
         // Vorhandenes Bild wieder öffnen
-        if (def.Image != "" && System.IO.File.Exists(Pictures.SourceOf(def)) && Pictures.Read(Pictures.SourceOf(def)) is { } existing)
+        if (System.IO.File.Exists(Pictures.SourceOf(def)) && Pictures.Read(Pictures.SourceOf(def)) is { } existing)
         {
             Show(existing);
             zoom = Mathf.Clamp(def.CropZoom, 1, 5);

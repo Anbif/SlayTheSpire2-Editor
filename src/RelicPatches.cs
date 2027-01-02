@@ -25,7 +25,7 @@ static class RelicPatches
     // Kann man es in Truhen, nach Elitekämpfen oder beim Händler finden?
     public static bool Findable(RelicDef def) => def.Pool != "-"
         && def.Rarity is RelicRarity.Common or RelicRarity.Uncommon or RelicRarity.Rare or RelicRarity.Shop;
-    public static bool For(RelicDef def, Player player) => def.Pool is "" or "-" || def.Pool == player.Character.CardPool.Id.Entry;
+    public static bool For(RelicDef def, Player player) => def.Allowed && (def.Pool is "" or "-" || def.Pool == player.Character.CardPool.Id.Entry);
 }
 
 [HarmonyPatch(typeof(Player), nameof(Player.PopulateRelicGrabBagIfNecessary))]

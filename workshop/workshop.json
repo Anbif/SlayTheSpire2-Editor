@@ -1,7 +1,7 @@
 {
   "title": "Card Creator",
   "visibility": "private",
-  "changeNote": "0.6.0: Share cards and relics as text codes with the new Import and Export buttons. Click the text of a card or relic to write your own, with colors",
+  "changeNote": "0.7.0: new overview with the search and filters of the game's card library, use pictures of cards and relics from the game, cards and relics can be multiplayer only",
   "tags": [
     "Cards",
     "Relics",

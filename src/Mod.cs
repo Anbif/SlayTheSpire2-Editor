@@ -77,7 +77,7 @@ static class PoolPatch
         else if (Session.Multi && RunManager.Instance.DebugOnlyGetState()?.Players.FirstOrDefault(p => ReferenceEquals(p.UnlockState, __0)) is { } player)
             cards = Session.Cards(player.NetId);
         else return;
-        var own = cards.Where(d => Belongs(d, __instance)).Select(d => (CardModel)CustomCard.Of(d)).ToList();
+        var own = cards.Where(d => d.Allowed && Belongs(d, __instance)).Select(d => (CardModel)CustomCard.Of(d)).ToList();
         if (own.Count > 0) __result = __result.Concat(own).ToList();
     }
 }
@@ -103,7 +103,7 @@ static class DeckPatch
     static void Postfix(Player __instance)
     {
         if (!NewRunPatch.Active) return;
-        foreach (var def in Session.Cards(__instance.NetId).Where(d => d.InStartingDeck))
+        foreach (var def in Session.Cards(__instance.NetId).Where(d => d.InStartingDeck && d.Allowed))
         {
             if (def.Pool != "" && def.Pool != "-" && def.Pool != __instance.Character.CardPool.Id.Entry
                 && def.Pool != ModelDb.CardPool<ColorlessCardPool>().Id.Entry) continue;

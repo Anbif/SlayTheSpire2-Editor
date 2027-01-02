@@ -32,6 +32,7 @@ public abstract class CustomCard : CardModel
     public override CardRarity Rarity => Def?.Rarity ?? CardRarity.Common;
     protected override bool HasEnergyCostX => Def is { CostX: true };
     protected override int CanonicalEnergyCost => Def?.Cost ?? -1;
+    public override CardMultiplayerConstraint MultiplayerConstraint => Def is { MultiplayerOnly: true } ? CardMultiplayerConstraint.MultiplayerOnly : CardMultiplayerConstraint.None;
     public override int MaxUpgradeLevel => Type is CardType.Curse or CardType.Status ? 0 : 1;
     public override string PortraitPath => MissingPortraitPath;
     public override string BetaPortraitPath => MissingPortraitPath;
